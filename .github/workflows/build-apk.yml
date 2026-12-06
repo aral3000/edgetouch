@@ -17,18 +17,16 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Set up Android SDK & NDK
-        uses: android-actions/setup-android@v3
-
       - name: Configure Android SDK 35 & NDK
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDK_BIN="${ANDROID_HOME}/cmdline-tools/latest/bin"
+          yes | "$SDK_BIN/sdkmanager" --licenses > /dev/null || true
+          "$SDK_BIN/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
           if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ] && [ -d "$ANDROID_NDK_LATEST_HOME" ]; then
             echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> $GITHUB_ENV
           else
-            sdkmanager "ndk;27.2.12479018"
-            echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> $GITHUB_ENV
+            "$SDK_BIN/sdkmanager" "ndk;27.2.12479018"
+            echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
           fi
 
       - name: Set up Rust (aarch64-linux-android)
