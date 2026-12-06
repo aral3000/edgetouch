@@ -1,0 +1,1 @@
+-keep class id.edgetouch.app.RustBridge { *; }

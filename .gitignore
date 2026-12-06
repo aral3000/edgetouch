@@ -1,0 +1,30 @@
+rust-core/target/
+.gradle/
+build/
+dist/
+app/build/
+app/src/main/jniLibs/
+local.properties
+*.apk
+*.aab
+.idea/
+
+# AI Prompts, Agent Specs, Plans, and Local Agent Configs
+GEMINI.md
+CLAUDE.md
+.agents/
+.agent/
+.superpowers/
+docs/superpowers/
+*.spec.md
+*.plan.md
+*.prompt
+*.agent
+
+# Scratch, Temp & Archives
+temp.*
+*.tmp
+*.bak
+scratch/
+*.zip
+*.tar.gz

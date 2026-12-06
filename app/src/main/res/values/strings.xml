@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EdgeTouch</string>
+    <string name="accessibility_desc">Menampilkan garis tipis di tepi layar untuk mengunci layar, screenshot, atur volume, dan menu daya tanpa tombol fisik.</string>
+</resources>
