@@ -5,7 +5,9 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.Gravity
@@ -24,6 +26,8 @@ class MainActivity : Activity() {
 
     private lateinit var statusText: TextView
     private lateinit var enableButton: Button
+    private lateinit var batteryStatusText: TextView
+    private lateinit var batteryButton: Button
     private lateinit var radioLeft: RadioButton
     private lateinit var radioRight: RadioButton
     private lateinit var ySeek: SeekBar
@@ -112,6 +116,48 @@ class MainActivity : Activity() {
             ).apply { topMargin = dp(12) }
         )
         root.addView(statusCard)
+
+        // Battery Optimization Card (prevents OS / Unisoc from killing AccessibilityService)
+        val batteryCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(0x14808080)
+                setStroke(dp(1), 0x26808080)
+            }
+        }
+        batteryStatusText = TextView(this).apply {
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        batteryButton = Button(this).apply {
+            text = "Bebaskan dari Hemat Baterai"
+            isAllCaps = false
+            setOnClickListener {
+                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+                runCatching { startActivity(intent) }.onFailure {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+            }
+        }
+        batteryCard.addView(batteryStatusText)
+        batteryCard.addView(
+            batteryButton,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) }
+        )
+        root.addView(
+            batteryCard,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        )
 
         // Section: Side
         root.addView(sectionLabel("Sisi Layar"))
@@ -234,6 +280,18 @@ class MainActivity : Activity() {
         } else {
             statusText.text = "Status: Belum aktif, nyalakan EdgeTouch di Aksesibilitas"
             statusText.setTextColor(0xFFDC2626.toInt())
+        }
+
+        val pm = getSystemService(PowerManager::class.java)
+        val ignoringBattery = pm.isIgnoringBatteryOptimizations(packageName)
+        if (ignoringBattery) {
+            batteryStatusText.text = "Baterai: Tidak dibatasi (aman dari kill sistem)"
+            batteryStatusText.setTextColor(0xFF16A34A.toInt())
+            batteryButton.visibility = View.GONE
+        } else {
+            batteryStatusText.text = "Baterai: Masih dibatasi (bisa bikin aksesibilitas mati sendiri)"
+            batteryStatusText.setTextColor(0xFFD97706.toInt())
+            batteryButton.visibility = View.VISIBLE
         }
     }
 

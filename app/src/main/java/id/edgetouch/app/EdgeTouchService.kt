@@ -2,6 +2,11 @@ package id.edgetouch.app
 
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.media.AudioManager
@@ -17,6 +22,9 @@ import android.widget.Toast
 class EdgeTouchService : AccessibilityService() {
 
     companion object {
+        private const val CHANNEL_ID = "edgetouch_keepalive"
+        private const val NOTIF_ID = 1
+
         @Volatile
         var instance: EdgeTouchService? = null
             private set
@@ -31,11 +39,16 @@ class EdgeTouchService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        startKeepAliveForeground()
         RustBridge.ensureInit(this)
         RustBridge.nativeSetExpanded(false)
 
         windowManager = getSystemService(WindowManager::class.java)
         audioManager = getSystemService(AudioManager::class.java)
+
+        overlayView?.let { old ->
+            runCatching { windowManager.removeView(old) }
+        }
 
         val view = EdgeOverlayView(
             context = this,
@@ -168,8 +181,39 @@ class EdgeTouchService : AccessibilityService() {
         // Nothing to interrupt.
     }
 
+    private fun startKeepAliveForeground() {
+        val nm = getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "EdgeTouch Aktif",
+                NotificationManager.IMPORTANCE_MIN
+            ).apply {
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+            }
+            nm.createNotificationChannel(channel)
+        }
+        val openIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        val notif = Notification.Builder(this, CHANNEL_ID)
+            .setContentTitle("EdgeTouch aktif")
+            .setContentText("Garis tepi siap digunakan")
+            .setSmallIcon(R.drawable.ic_launcher)
+            .setContentIntent(openIntent)
+            .setOngoing(true)
+            .build()
+        startForeground(NOTIF_ID, notif)
+    }
+
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         overlayView?.let { view ->
             runCatching { windowManager.removeView(view) }
         }
